@@ -1,0 +1,9 @@
+{
+  "appleskin.setting.numbers": "Значки насыщения",
+  "appleskin.setting.bars": "Полоса истощения",
+  "appleskin.setting.preview": "Предпросмотр еды в руке",
+  "appleskin.setting.animation": "Анимация предпросмотра",
+  "appleskin.animation.fade": "Появление",
+  "appleskin.animation.pulse": "Пульсация",
+  "appleskin.animation.both": "Появление + пульсация"
+}
