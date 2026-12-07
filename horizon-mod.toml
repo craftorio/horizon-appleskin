@@ -6,12 +6,13 @@ authors = ["squeek502", "soufied", "Zeropainter2386"]
 license = "MIT"
 homepage = "https://github.com/squeek502/AppleSkin"
 api = "0.2"
-side = "client"
+# Craftorio: "both", as our release tooling builds every native mod into the server and the client.
+side = "both"
 capabilities = ["registries"]
 
 # A native mod on the mod API alone: no [[native.mixin]] rows, so the launcher builds it without
-# the horizon-mixins tool. Pins from the f1bb66f SDK's sdk.json.
+# the horizon-mixins tool. Pinned to craftorio/horizon 45808d0 (Craftorio).
 [native]
 game = "26.3"
-horizon = "f1bb66f353cf67f2aa4665293fc75c8d91186fc7"
+horizon = "45808d079bd901afb42d0715a777a9e3627a306d"
 mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

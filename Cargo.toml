@@ -1,0 +1,13 @@
+[package]
+name = "mod-appleskin"
+version = "0.2.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+# The mod API of the craftorio/horizon checkout beside this one, the one the shipped game is built from.
+horizon-mod-api = { path = "../horizon/crates/horizon-mod-api" }
+
+# A mod is its own project, not a member of any workspace.
+[workspace]
