@@ -13,8 +13,12 @@ use mod_api::{ClientHost, DrawContext, ItemTooltipEvent, Text, TooltipElement};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-/// The most icons in a row: a full bar.
-const MAX_ICONS: i32 = 10;
+/// The most icons in a row (a full bar); more show as one icon and "×N".
+const MAX_ICONS: usize = 10;
+/// A digit's width in the game font, with its gap, in GUI pixels.
+const CHAR: f32 = 6.0;
+/// The gap between the icon and the "×N" text.
+const GAP: f32 = 2.0;
 /// The colour of the blank lines (they draw nothing).
 const BLANK_COLOR: u32 = u32::MAX;
 /// A line's height in a tooltip, in GUI pixels.
@@ -33,8 +37,7 @@ pub struct Plan {
 impl Plan {
     pub fn of(nutrition: u32, saturation: f32) -> Option<Self> {
         let hunger = (nutrition > 0).then(|| i32::try_from(nutrition).unwrap_or(i32::MAX));
-        let hunger = hunger.map(|n| n.min(MAX_ICONS * 2));
-        let saturation = (saturation > 0.0).then_some(saturation.min((MAX_ICONS * 2) as f32));
+        let saturation = (saturation > 0.0).then_some(saturation);
         (hunger.is_some() || saturation.is_some()).then_some(Self { hunger, saturation })
     }
 
@@ -62,8 +65,24 @@ impl Row {
         }
     }
 
+    /// "×N" when the row has more icons than a full bar, N in icons (one decimal at most).
+    pub fn label(self) -> Option<String> {
+        if self.icons() <= MAX_ICONS {
+            return None;
+        }
+        let icons = match self {
+            Row::Hunger(half) => half as f32 / 2.0,
+            Row::Saturation(s) => s / 2.0,
+        };
+        let n = format!("{:.1}", icons);
+        Some(format!("×{}", n.trim_end_matches(".0")))
+    }
+
     /// The row's width in GUI pixels.
     pub fn width(self) -> f32 {
+        if let Some(label) = self.label() {
+            return aps::ICON + GAP + CHAR * label.chars().count() as f32;
+        }
         match self.icons() {
             0 => 0.0,
             n => aps::ICON_STEP * (n - 1) as f32 + aps::ICON,
@@ -233,6 +252,14 @@ pub fn draw(draw: &mut dyn DrawContext, mouse: [f32; 2]) {
 
 fn icons_row(draw: &mut dyn DrawContext, row: Row, x: f32, y: f32) {
     let look = (1.0, 1.0);
+    if let Some(label) = row.label() {
+        match row {
+            Row::Hunger(_) => sprite(draw, x, y, icons::FOOD, false, look),
+            Row::Saturation(_) => sprite(draw, x, y, icons::SATURATION[3], false, look),
+        }
+        draw.text(&label, [x + aps::ICON + GAP, y + 1.0], 0xFFFF_FFFF, true);
+        return;
+    }
     match row {
         Row::Hunger(half) => {
             for (i, half_icon) in aps::food_icons(0, half) {
@@ -268,10 +295,14 @@ mod tests {
     }
 
     #[test]
-    fn a_plan_is_cut_at_a_full_bar() {
-        let plan = Plan::of(40, 99.0).unwrap();
-        assert_eq!(plan.hunger, Some(20));
-        assert_eq!(plan.saturation, Some(20.0));
+    fn more_than_a_full_bar_shows_one_icon_and_a_count() {
+        let plan = Plan::of(32, 25.0).unwrap();
+        assert_eq!(plan.hunger, Some(32));
+        assert_eq!(Row::Hunger(32).label().as_deref(), Some("×16"));
+        assert_eq!(Row::Hunger(31).label().as_deref(), Some("×15.5"));
+        assert_eq!(Row::Saturation(25.0).label().as_deref(), Some("×12.5"));
+        assert_eq!(Row::Hunger(20).label(), None);
+        assert!(Row::Hunger(32).width() < Row::Hunger(20).width());
     }
 
     #[test]
