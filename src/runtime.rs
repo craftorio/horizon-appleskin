@@ -20,7 +20,8 @@ pub const ICON_HALF_COLS: usize = 4;
 
 pub const STRIP_WIDTH: usize = 81;
 pub const STRIP_HEIGHT: usize = 9;
-pub const STRIP_COLOR: u32 = 0x8F28_2828;
+// Craftorio: about the old checkerboard's mean darkness, now on every pixel.
+pub const STRIP_COLOR: u32 = 0x4828_2828;
 
 pub const PREVIEW_DIM: f32 = 0.7;
 pub const CEILING_ALPHA: f32 = 0.35;
@@ -169,7 +170,12 @@ pub fn regeneration_heal(duration: i32, amplifier: i32) -> f32 {
     (duration / (50 >> (amplifier & 31)).max(1)) as f32
 }
 
-pub fn estimated_heal(mut food: i32, mut saturation: f32, mut exhaustion: f32, natural: bool) -> f32 {
+pub fn estimated_heal(
+    mut food: i32,
+    mut saturation: f32,
+    mut exhaustion: f32,
+    natural: bool,
+) -> f32 {
     if !natural || !exhaustion.is_finite() || !saturation.is_finite() {
         return 0.0;
     }
@@ -375,7 +381,10 @@ mod tests {
             a = Animation::for_code(a.next().code());
             seen.push(a);
         }
-        assert_eq!(seen, vec![Animation::Fade, Animation::Pulse, Animation::Both]);
+        assert_eq!(
+            seen,
+            vec![Animation::Fade, Animation::Pulse, Animation::Both]
+        );
         assert_eq!(Animation::for_code("nonsense"), Animation::Both);
         assert_eq!(Animation::Fade.next().next().next(), Animation::Fade);
     }
@@ -425,7 +434,10 @@ mod tests {
         assert_eq!(all.len(), KEYS.len());
         assert_eq!(all[0], "Saturation icons: on");
         assert_eq!(all[3], "Animation: fade + pulse");
-        let off = Options { exhaustion: false, ..Options::default() };
+        let off = Options {
+            exhaustion: false,
+            ..Options::default()
+        };
         assert_eq!(labels(off)[1], "Exhaustion strip: off");
     }
 

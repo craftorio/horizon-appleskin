@@ -11,8 +11,8 @@ mod icons;
 mod runtime;
 
 use mod_api::{
-    ClientHost, DrawContext, GuiLayerPostEvent, Hand, Hooks, ItemStack, Registrar, RegistrationContext, SettingSpec,
-    Tag,
+    ClientHost, DrawContext, GuiLayerPostEvent, Hand, Hooks, ItemStack, Registrar,
+    RegistrationContext, SettingSpec, Tag,
 };
 use runtime as aps;
 use std::sync::Mutex;
@@ -33,7 +33,9 @@ fn specs() -> Vec<SettingSpec> {
         SettingSpec::choice(
             aps::KEYS[3],
             l(aps::KEYS[3]),
-            ANIMATIONS.iter().map(|a| format!("appleskin.animation.{a}")),
+            ANIMATIONS
+                .iter()
+                .map(|a| format!("appleskin.animation.{a}")),
             2,
         ),
     ]
@@ -46,7 +48,8 @@ fn options(host: &dyn ClientHost) -> aps::Options {
             let i = host.setting_choice(key)? as usize;
             ANIMATIONS.get(i).map(|a| (*a).to_owned())
         } else {
-            host.setting_bool(key).map(|on| aps::flag_text(on).to_owned())
+            host.setting_bool(key)
+                .map(|on| aps::flag_text(on).to_owned())
         }
     })
 }
@@ -133,7 +136,9 @@ fn hunger(host: &dyn ClientHost) -> Option<Hunger> {
         .find_map(|stack| food_of(host, &stack).map(|f| (f, regeneration_of(host, &stack))));
     let blocked = living.effects(host).unwrap_or_default().iter().any(|e| {
         let id = e.id.id(host);
-        ["poison", "wither", "regeneration"].iter().any(|b| id == *b || id == format!("minecraft:{b}"))
+        ["poison", "wither", "regeneration"]
+            .iter()
+            .any(|b| id == *b || id == format!("minecraft:{b}"))
     });
     Some(Hunger {
         food: food.level,
@@ -164,15 +169,25 @@ struct Fade {
     shown: Option<Shown>,
 }
 
-static FADE: Mutex<Fade> = Mutex::new(Fade { alpha: 0.0, last_ms: 0, shown: None });
+static FADE: Mutex<Fade> = Mutex::new(Fade {
+    alpha: 0.0,
+    last_ms: 0,
+    shown: None,
+});
 
 fn wall_millis() -> u128 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis())
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis())
 }
 
 fn advance(current: Option<Shown>, now: u128) -> (f32, Option<Shown>) {
     let mut fade = FADE.lock().unwrap_or_else(|e| e.into_inner());
-    let dt = if fade.last_ms == 0 { 0.0 } else { now.saturating_sub(fade.last_ms).min(100) as f32 };
+    let dt = if fade.last_ms == 0 {
+        0.0
+    } else {
+        now.saturating_sub(fade.last_ms).min(100) as f32
+    };
     fade.last_ms = now;
     fade.alpha = aps::approach(fade.alpha, if current.is_some() { 1.0 } else { 0.0 }, dt);
     if let Some(s) = current {
@@ -186,12 +201,20 @@ fn advance(current: Option<Shown>, now: u128) -> (f32, Option<Shown>) {
 /// The food row's right edge, the health row's left edge, and the rows' top, in GUI pixels.
 fn anchors(draw: &dyn DrawContext) -> (f32, f32, f32) {
     let [w, h] = draw.size();
-    (w / 2.0 + aps::FOOD_RIGHT, w / 2.0 - aps::FOOD_RIGHT, h - aps::FOOD_ROW_BOTTOM)
+    (
+        w / 2.0 + aps::FOOD_RIGHT,
+        w / 2.0 - aps::FOOD_RIGHT,
+        h - aps::FOOD_ROW_BOTTOM,
+    )
 }
 
 fn sprite(draw: &mut dyn DrawContext, x: f32, y: f32, grid: &[&str], half: bool, look: (f32, f32)) {
     let (dim, alpha) = look;
-    let cols = if half { aps::ICON_HALF_COLS } else { aps::ICON as usize };
+    let cols = if half {
+        aps::ICON_HALF_COLS
+    } else {
+        aps::ICON as usize
+    };
     for (row, line) in grid.iter().enumerate() {
         let line = line.as_bytes();
         let mut col = 0;
@@ -203,7 +226,10 @@ fn sprite(draw: &mut dyn DrawContext, x: f32, y: f32, grid: &[&str], half: bool,
             }
             if ch != b'.' {
                 let argb = aps::fade(aps::dim(icons::color(ch), dim), alpha);
-                draw.fill([x + start as f32, y + row as f32, (col - start) as f32, 1.0], argb);
+                draw.fill(
+                    [x + start as f32, y + row as f32, (col - start) as f32, 1.0],
+                    argb,
+                );
             }
         }
     }
@@ -256,16 +282,12 @@ fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     if opts.exhaustion
         && let Some(e) = shown_exhaustion
     {
-        let width = aps::strip_width(e);
-        let first = aps::STRIP_WIDTH - width;
-        for col in first..aps::STRIP_WIDTH {
-            let x = right - width as f32 + (col - first) as f32;
-            for y in 0..aps::STRIP_HEIGHT {
-                if (col + y) % 2 == 1 {
-                    draw.fill([x, top + y as f32, 1.0, 1.0], aps::STRIP_COLOR);
-                }
-            }
-        }
+        // Craftorio: one even strip instead of a checkerboard of single pixels.
+        let width = aps::strip_width(e) as f32;
+        draw.fill(
+            [right - width, top, width, aps::STRIP_HEIGHT as f32],
+            aps::STRIP_COLOR,
+        );
     }
 
     if opts.saturation {
@@ -280,14 +302,29 @@ fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
             let eaten = aps::eaten(h.food, h.saturation, nutrition, added);
             // A client can't read the difficulty or the natural_regeneration rule through the
             // API: they are taken as not peaceful and on, as on most servers.
-            let allowed = h.food < 18 && h.health > 0.0 && h.health < aps::MAX_HEALTH && !h.regeneration_blocked;
+            let allowed = h.food < 18
+                && h.health > 0.0
+                && h.health < aps::MAX_HEALTH
+                && !h.regeneration_blocked;
             let heal = if allowed {
-                aps::estimated_heal(eaten.food, eaten.saturation, shown_exhaustion.unwrap_or(0.0), true)
-                    + h.held_regeneration.map_or(0.0, |(d, a)| aps::regeneration_heal(d, a))
+                aps::estimated_heal(
+                    eaten.food,
+                    eaten.saturation,
+                    shown_exhaustion.unwrap_or(0.0),
+                    true,
+                ) + h
+                    .held_regeneration
+                    .map_or(0.0, |(d, a)| aps::regeneration_heal(d, a))
             } else {
                 0.0
             };
-            Some(Shown { food: h.food, saturation: h.saturation, eaten, health: h.health, heal })
+            Some(Shown {
+                food: h.food,
+                saturation: h.saturation,
+                eaten,
+                health: h.health,
+                heal,
+            })
         }
         _ => None,
     };

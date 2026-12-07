@@ -69,7 +69,10 @@ pub const FOOD: &[&str] = &[
     "......ee.",
 ];
 
-pub const PALETTE: [u32; 10] = [0xFFC2A100, 0xFF9F8609, 0xFFE9D262, 0xFFDDC241, 0xFF0A0A0A, 0xFFE01700, 0xFFFB1900, 0xFFAB1200, 0xFF9B1100, 0xFF282828];
+pub const PALETTE: [u32; 10] = [
+    0xFFC2A100, 0xFF9F8609, 0xFFE9D262, 0xFFDDC241, 0xFF0A0A0A, 0xFFE01700, 0xFFFB1900, 0xFFAB1200,
+    0xFF9B1100, 0xFF282828,
+];
 
 pub fn color(ch: u8) -> u32 {
     PALETTE[usize::from(ch - b'a')]
