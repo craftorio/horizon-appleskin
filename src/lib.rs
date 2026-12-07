@@ -6,13 +6,14 @@
 //! and item reads, and the drawing (`bar.rs`) runs in `gui_layer_post` after vanilla's
 //! `minecraft:player_health` layer (the health, armour, food and air rows), with `fill`.
 mod icons;
+mod tooltip;
 // soufied's settings-page helpers (labels, cycling) stay for the tests; the API draws the page.
 #[allow(dead_code)]
 mod runtime;
 
 use mod_api::{
-    ClientHost, DrawContext, GuiLayerPostEvent, Hand, Hooks, ItemStack, Registrar,
-    RegistrationContext, SettingSpec, Tag,
+    ClientHost, DrawContext, Flow, GuiLayerPostEvent, Hand, Hooks, ItemStack, ItemTooltipEvent,
+    Registrar, RegistrationContext, RenderTooltipPreEvent, ScreenRenderPostEvent, SettingSpec, Tag,
 };
 use runtime as aps;
 use std::sync::Mutex;
@@ -30,9 +31,10 @@ fn specs() -> Vec<SettingSpec> {
         SettingSpec::toggle(aps::KEYS[0], l(aps::KEYS[0]), true),
         SettingSpec::toggle(aps::KEYS[1], l(aps::KEYS[1]), true),
         SettingSpec::toggle(aps::KEYS[2], l(aps::KEYS[2]), true),
+        SettingSpec::toggle(aps::KEYS[3], l(aps::KEYS[3]), true),
         SettingSpec::choice(
-            aps::KEYS[3],
-            l(aps::KEYS[3]),
+            aps::ANIMATION_KEY,
+            l(aps::ANIMATION_KEY),
             ANIMATIONS
                 .iter()
                 .map(|a| format!("appleskin.animation.{a}")),
@@ -44,7 +46,7 @@ fn specs() -> Vec<SettingSpec> {
 /// The settings in the text form `Options::from_settings` reads (`on` / `off`, an animation code).
 fn options(host: &dyn ClientHost) -> aps::Options {
     aps::Options::from_settings(|key| {
-        if key == aps::KEYS[3] {
+        if key == aps::ANIMATION_KEY {
             let i = host.setting_choice(key)? as usize;
             ANIMATIONS.get(i).map(|a| (*a).to_owned())
         } else {
@@ -358,5 +360,31 @@ impl Hooks for Mod {
             return;
         }
         bar(host, event.draw);
+    }
+
+    /// The blank lines a food's tooltip keeps for its icons (see `tooltip.rs`).
+    fn item_tooltip(&self, host: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
+        tooltip::add_lines(host, event);
+    }
+
+    /// Where the food tooltip's icon rows are, once the tooltip is laid out.
+    fn render_tooltip_pre(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut RenderTooltipPreEvent<'_>,
+    ) -> Flow {
+        tooltip::note(
+            host,
+            event.stack,
+            event.elements,
+            (event.place.x as f32, event.place.y as f32),
+            (event.screen_width as f32, event.screen_height as f32),
+        );
+        Flow::Continue
+    }
+
+    /// The food tooltip's icons, over the screen and its tooltips.
+    fn screen_render_post(&self, _host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
+        tooltip::draw(event.draw, event.screen.mouse);
     }
 }

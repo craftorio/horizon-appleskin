@@ -1,0 +1,10 @@
+{
+  "appleskin.setting.numbers": "Значки насичення",
+  "appleskin.setting.bars": "Смуга виснаження",
+  "appleskin.setting.preview": "Попередній перегляд їжі в руці",
+  "appleskin.setting.tooltip": "Підказка їжі",
+  "appleskin.setting.animation": "Анімація попереднього перегляду",
+  "appleskin.animation.fade": "Поява",
+  "appleskin.animation.pulse": "Пульсація",
+  "appleskin.animation.both": "Поява + пульсація"
+}
