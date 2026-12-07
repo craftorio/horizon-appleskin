@@ -144,7 +144,9 @@ fn hunger(host: &dyn ClientHost) -> Option<Hunger> {
         food: food.level,
         saturation: food.saturation,
         exhaustion: food.exhaustion,
-        exhaustion_visible: food.exhaustion > 0.0,
+        // Craftorio: on our server the client's exhaustion is stale (it fills and never drops), so the
+        // strip is never shown.
+        exhaustion_visible: false,
         health,
         held: held.map(|(f, _)| f),
         held_regeneration: held.and_then(|(_, r)| r),
