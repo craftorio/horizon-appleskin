@@ -72,14 +72,20 @@ fn advance(current: Option<Shown>, now: u64) -> (f32, Option<Shown>) {
     (fade.alpha, fade.shown)
 }
 
-/// The food row's right edge, the health row's left edge, and the rows' top, in GUI pixels.
-fn anchors(draw: &dyn DrawContext) -> (f32, f32, f32) {
-    let [w, h] = draw.size();
+/// The food row's right edge, the health row's left edge, and the rows' top, in whole GUI pixels. The centre is
+/// `width / 2` cut to an integer, as the game's own rows: on an odd width the overlay stays on them. After iuaiti's
+/// AppleSkin-WASM (MIT).
+pub fn bar_anchors([w, h]: [f32; 2]) -> (f32, f32, f32) {
+    let centre = (w.max(0.0) / 2.0).floor();
     (
-        w / 2.0 + aps::FOOD_RIGHT,
-        w / 2.0 - aps::FOOD_RIGHT,
-        h - aps::FOOD_ROW_BOTTOM,
+        centre + aps::FOOD_RIGHT,
+        centre - aps::FOOD_RIGHT,
+        h.floor() - aps::FOOD_ROW_BOTTOM,
     )
+}
+
+fn anchors(draw: &dyn DrawContext) -> (f32, f32, f32) {
+    bar_anchors(draw.size())
 }
 
 pub fn sprite(draw: &mut dyn DrawContext, x: f32, y: f32, grid: &[&str], half: bool, look: (f32, f32)) {
@@ -219,7 +225,15 @@ pub fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
 
 #[cfg(test)]
 mod tests {
-    use super::Mount;
+    use super::{Mount, bar_anchors};
+
+    #[test]
+    fn the_anchors_are_whole_pixels() {
+        assert_eq!(bar_anchors([480.0, 270.0]), (331.0, 149.0, 231.0));
+        // An odd width: the centre is 213, not 213.5.
+        assert_eq!(bar_anchors([427.0, 240.0]), (304.0, 122.0, 201.0));
+        assert_eq!(bar_anchors([455.33, 256.5]), (318.0, 136.0, 217.0));
+    }
 
     #[test]
     fn the_vehicle_layer_marks_a_frame_on_a_mount() {

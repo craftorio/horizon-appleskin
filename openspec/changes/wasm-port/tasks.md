@@ -19,7 +19,7 @@ in `../horizon-work/screenshots/179-appleskin-wasm/`.
 - [x] 2.3 F3 entry `appleskin:food_stats`. Unit test of the line.
 - [x] 2.4 Rotten icons and the consume effects in the health preview (design D5). Unit tests of the effect parse
       and the rotten palette.
-- [ ] 2.5 Whole-pixel anchors. Unit test with an odd width.
+- [x] 2.5 Whole-pixel anchors. Unit test with an odd width.
 - [ ] 2.6 Translations from the original AppleSkin for our keys; credits in `NOTICE.md`.
 
 ## 3. Checks
