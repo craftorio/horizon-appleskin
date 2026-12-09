@@ -99,3 +99,30 @@ pub fn hunger(host: &dyn ClientHost) -> Option<Hunger> {
         regeneration_blocked: blocked,
     })
 }
+
+/// The F3 entry's id (`register_debug_entries`).
+pub const DEBUG_ENTRY: &str = "appleskin:food_stats";
+
+/// The F3 line, as the original's `DebugInfoHudEntry` without the exhaustion: on our server the client's
+/// exhaustion is stale, as for the strip.
+pub fn debug_line(food: i32, saturation: f32) -> String {
+    format!("hunger: {food}, sat: {saturation:.2}")
+}
+
+/// `debug_entry_lines`: the player's hunger and saturation.
+pub fn debug_lines(host: &dyn ClientHost, lines: &mut Vec<String>) {
+    if let Some(food) = host.local_player().and_then(|p| p.food(host)) {
+        lines.push(debug_line(food.level, food.saturation));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_debug_line_has_the_hunger_and_two_decimals_of_saturation() {
+        assert_eq!(debug_line(20, 5.0), "hunger: 20, sat: 5.00");
+        assert_eq!(debug_line(7, 1.234), "hunger: 7, sat: 1.23");
+    }
+}

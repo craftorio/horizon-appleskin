@@ -13,8 +13,9 @@ mod tooltip;
 mod runtime;
 
 use mod_api::{
-    ClientHost, Flow, GuiLayerPostEvent, GuiLayerPreEvent, Hooks, Registrar, RegistrationContext,
-    RenderTooltipGatherComponentsEvent, RenderTooltipPreEvent, ScreenRenderPostEvent, SettingSpec,
+    ClientHost, DebugEntry, DebugEntryLinesEvent, DebugGroup, Flow, GuiLayerPostEvent, GuiLayerPreEvent, Hooks,
+    RegisterDebugEntriesEvent, Registrar, RegistrationContext, RenderTooltipGatherComponentsEvent,
+    RenderTooltipPreEvent, ScreenRenderPostEvent, SettingSpec,
 };
 use runtime as aps;
 
@@ -62,6 +63,21 @@ impl Hooks for Mod {
         let _ = cx;
         for spec in specs() {
             let _ = r.register_setting(spec);
+        }
+    }
+
+    /// The F3 entry `appleskin:food_stats`; it is switched on in the F3 options, as vanilla's.
+    fn register_debug_entries(&self, _cx: &RegistrationContext, event: &mut RegisterDebugEntriesEvent<'_>) {
+        event.entries.push(DebugEntry {
+            id: food::DEBUG_ENTRY.to_owned(),
+            group: DebugGroup::Position,
+        });
+    }
+
+    /// The F3 entry's line.
+    fn debug_entry_lines(&self, host: &dyn ClientHost, event: &mut DebugEntryLinesEvent<'_>) {
+        if event.id == food::DEBUG_ENTRY {
+            food::debug_lines(host, event.lines);
         }
     }
 
