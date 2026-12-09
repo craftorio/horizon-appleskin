@@ -1,5 +1,6 @@
 //! What the HUD and the tooltip need to know: the player's hunger and health, and the values of a food item, read
 //! through the mod API (`local_player().food()`, `living().health()`, `item_default_component`).
+use crate::effects;
 use mod_api::{ClientHost, Hand, ItemStack, Tag};
 
 #[derive(Clone, Copy, Debug)]
@@ -13,8 +14,10 @@ pub struct Hunger {
     pub health: f32,
     /// The held food's nutrition and the saturation it adds.
     pub held: Option<(u32, f32)>,
-    /// The held food's regeneration effect: duration, amplifier.
-    pub held_regeneration: Option<(i32, i32)>,
+    /// The health the held food's regeneration effects heal.
+    pub held_effects_heal: f32,
+    /// The held food has a harmful effect (rotten flesh): its icons are rotten.
+    pub held_rotten: bool,
     pub regeneration_blocked: bool,
 }
 
@@ -45,28 +48,6 @@ pub fn food_of(host: &dyn ClientHost, stack: &ItemStack) -> Option<(u32, f32)> {
     Some((nutrition, saturation))
 }
 
-/// The regeneration a food applies when eaten (`minecraft:consumable`, `apply_effects`), such as
-/// a golden apple's.
-fn regeneration_of(host: &dyn ClientHost, stack: &ItemStack) -> Option<(i32, i32)> {
-    let consumable = host.item_default_component(stack.item(), "minecraft:consumable")?;
-    let Some(Tag::List(effects)) = consumable.get("on_consume_effects") else {
-        return None;
-    };
-    effects.iter().find_map(|effect| {
-        let Some(Tag::List(list)) = effect.get("effects") else {
-            return None;
-        };
-        list.iter().find_map(|e| {
-            let id = text(e.get("id"))?;
-            (id == "minecraft:regeneration" || id == "regeneration").then(|| {
-                let duration = number(e.get("duration")).unwrap_or(1.0) as i32;
-                let amplifier = number(e.get("amplifier")).unwrap_or(0.0) as i32;
-                (duration, amplifier)
-            })
-        })
-    })
-}
-
 pub fn hunger(host: &dyn ClientHost) -> Option<Hunger> {
     let player = host.local_player()?;
     if player.is_creative(host).unwrap_or(false) || player.is_spectator(host).unwrap_or(false) {
@@ -79,7 +60,7 @@ pub fn hunger(host: &dyn ClientHost) -> Option<Hunger> {
     let held = [Hand::Main, Hand::Off]
         .into_iter()
         .filter_map(|hand| living.hand_item(host, hand))
-        .find_map(|stack| food_of(host, &stack).map(|f| (f, regeneration_of(host, &stack))));
+        .find_map(|stack| food_of(host, &stack).map(|f| (f, effects::of(host, &stack))));
     let blocked = living.effects(host).unwrap_or_default().iter().any(|e| {
         let id = e.id.id(host);
         ["poison", "wither", "regeneration"]
@@ -94,8 +75,9 @@ pub fn hunger(host: &dyn ClientHost) -> Option<Hunger> {
         // strip is never shown.
         exhaustion_visible: false,
         health,
-        held: held.map(|(f, _)| f),
-        held_regeneration: held.and_then(|(_, r)| r),
+        held: held.as_ref().map(|(f, _)| *f),
+        held_effects_heal: held.as_ref().map_or(0.0, |(_, e)| effects::regeneration_heal(e)),
+        held_rotten: held.as_ref().is_some_and(|(_, e)| effects::rotten_in(host, e)),
         regeneration_blocked: blocked,
     })
 }

@@ -12,6 +12,8 @@ struct Shown {
     eaten: aps::Eaten,
     health: f32,
     heal: f32,
+    /// The food has a harmful effect: rotten food icons.
+    rotten: bool,
 }
 
 struct Fade {
@@ -81,6 +83,18 @@ fn anchors(draw: &dyn DrawContext) -> (f32, f32, f32) {
 }
 
 pub fn sprite(draw: &mut dyn DrawContext, x: f32, y: f32, grid: &[&str], half: bool, look: (f32, f32)) {
+    sprite_in(draw, (x, y), grid, half, look, &icons::PALETTE);
+}
+
+/// A grid of `icons.rs` in the colours of `palette` (`icons::PALETTE`, or `icons::ROTTEN` for a rotten food).
+pub fn sprite_in(
+    draw: &mut dyn DrawContext,
+    (x, y): (f32, f32),
+    grid: &[&str],
+    half: bool,
+    look: (f32, f32),
+    palette: &[u32; icons::COLORS],
+) {
     let (dim, alpha) = look;
     let cols = if half { aps::ICON_HALF_COLS } else { aps::ICON as usize };
     for (row, line) in grid.iter().enumerate() {
@@ -93,7 +107,7 @@ pub fn sprite(draw: &mut dyn DrawContext, x: f32, y: f32, grid: &[&str], half: b
                 col += 1;
             }
             if ch != b'.' {
-                let argb = aps::fade(aps::dim(icons::color(ch), dim), alpha);
+                let argb = aps::fade(aps::dim(icons::color_in(palette, ch), dim), alpha);
                 draw.fill([x + start as f32, y + row as f32, (col - start) as f32, 1.0], argb);
             }
         }
@@ -114,7 +128,7 @@ fn food_preview(draw: &mut dyn DrawContext, s: Shown, (right, top): (f32, f32), 
     let food: Vec<(usize, bool)> = aps::food_icons(s.food, s.eaten.food).collect();
     for &(i, half) in &food {
         let x = right - aps::ICON - aps::ICON_STEP * i as f32;
-        sprite(draw, x, top, icons::FOOD, half, look);
+        sprite_in(draw, (x, top), icons::FOOD, half, look, icons::food_palette(s.rotten));
     }
 
     let from = aps::saturation_gain_start(s.saturation);
@@ -180,7 +194,7 @@ pub fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
             let allowed = h.food < 18 && h.health > 0.0 && h.health < aps::MAX_HEALTH && !h.regeneration_blocked;
             let heal = if allowed {
                 aps::estimated_heal(eaten.food, eaten.saturation, shown_exhaustion.unwrap_or(0.0), true)
-                    + h.held_regeneration.map_or(0.0, |(d, a)| aps::regeneration_heal(d, a))
+                    + h.held_effects_heal
             } else {
                 0.0
             };
@@ -190,6 +204,7 @@ pub fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
                 eaten,
                 health: h.health,
                 heal,
+                rotten: h.held_rotten,
             })
         }
         _ => None,

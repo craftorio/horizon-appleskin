@@ -4,6 +4,7 @@
 //! the food values through the API, `hud.rs` draws the overlay in `gui_layer_post` after vanilla's
 //! `minecraft:player_health` layer (the health, armour, food and air rows), and `tooltip.rs` draws a food's values on
 //! its tooltip. This file has the settings and the hooks.
+mod effects;
 mod food;
 mod hud;
 mod icons;

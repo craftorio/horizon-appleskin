@@ -9,7 +9,8 @@
 //! 2. `render_tooltip_pre` finds the marker in the laid-out tooltip, works out where the engine
 //!    puts the box (the same arithmetic as the engine's own layout) and remembers the rows.
 //! 3. `screen_render_post` draws the icons in that room, after the screen and its tooltips.
-use crate::hud::sprite;
+use crate::effects;
+use crate::hud::{sprite, sprite_in};
 use crate::{icons, runtime as aps};
 use mod_api::{
     ClientHost, DrawContext, Identifier, ItemKey, ItemStack, TooltipElement, TooltipImage, TooltipImageSource,
@@ -137,6 +138,8 @@ struct Pending {
     size: (f32, f32),
     /// Each row with its top from the box's top.
     rows: Vec<(Row, f32)>,
+    /// The food has a harmful effect: rotten food icons.
+    rotten: bool,
     /// When it was noted, on the game's clock (`ClientHost::millis`).
     seen: u64,
 }
@@ -195,13 +198,14 @@ pub fn note(
 ) {
     let found = stack
         .filter(|_| host.on(aps::ID) && crate::options(host).tooltip)
-        .and_then(|s| plan_of(host, s))
-        .and_then(|plan| {
+        .and_then(|s| Some((plan_of(host, s)?, s)))
+        .and_then(|(plan, s)| {
             let marker = marker(host)?;
             let index = elements.iter().position(|e| is_marker(e, marker))?;
-            Some((plan.rows(), index))
+            let rotten = effects::rotten_in(host, &effects::of(host, s));
+            Some((plan.rows(), index, rotten))
         });
-    let Some((rows, index)) = found else {
+    let Some((rows, index, rotten)) = found else {
         *pending() = None;
         return;
     };
@@ -224,6 +228,7 @@ pub fn note(
         screen,
         size: (size[0].ceil(), size[1].ceil()),
         rows,
+        rotten,
         seen: host.millis(),
     });
 }
@@ -242,15 +247,15 @@ pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext, mouse: [f32; 2]) 
     };
     let (x, y) = position(at, p.screen, p.size);
     for (row, top) in p.rows {
-        icons_row(draw, row, x, y + top);
+        icons_row(draw, row, (x, y + top), icons::food_palette(p.rotten));
     }
 }
 
-fn icons_row(draw: &mut dyn DrawContext, row: Row, x: f32, y: f32) {
+fn icons_row(draw: &mut dyn DrawContext, row: Row, (x, y): (f32, f32), food: &[u32; icons::COLORS]) {
     let look = (1.0, 1.0);
     if let Some(label) = row.label() {
         match row {
-            Row::Hunger(_) => sprite(draw, x, y, icons::FOOD, false, look),
+            Row::Hunger(_) => sprite_in(draw, (x, y), icons::FOOD, false, look, food),
             Row::Saturation(_) => sprite(draw, x, y, icons::SATURATION[3], false, look),
         }
         draw.text(&label, [x + aps::ICON + GAP, y + 1.0], 0xFFFF_FFFF, true);
@@ -260,7 +265,7 @@ fn icons_row(draw: &mut dyn DrawContext, row: Row, x: f32, y: f32) {
         Row::Hunger(half) => {
             for (i, half_icon) in aps::food_icons(0, half) {
                 let at = x + aps::ICON_STEP * i as f32;
-                sprite(draw, at, y, icons::FOOD, half_icon, look);
+                sprite_in(draw, (at, y), icons::FOOD, half_icon, look, food);
             }
         }
         Row::Saturation(s) => {
