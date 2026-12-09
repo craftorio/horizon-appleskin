@@ -35,7 +35,7 @@ tag. `.github/workflows/release.yml` checks the tag against the manifest, runs t
 upstream Horizon commit in `HORIZON_UPSTREAM_COMMIT` (gitlab.com/horizon-rust/horizon, fetched by
 `scripts/ci-sources.sh`) and puts `appleskin.hmod` on the tag's release. The releases are for the community, and
 upstream refuses a package that calls our fork's own functions (the owner, 2026-12-10): use no fork-only call.
-`HORIZON_COMMIT` stays the pin of our fork, for our own server's build.
+`HORIZON_COMMIT` stays the pin of our fork, for our own server's build. `.github/workflows/upstream-watch.yml` builds against the newest upstream main every 3 days and fails when it breaks (`scripts/ci-upstream-report.sh` writes the verdict); it never moves the pin.
 
 ## Rules
 
