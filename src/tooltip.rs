@@ -8,10 +8,10 @@
 //! 2. `render_tooltip_pre` finds those lines in the laid-out tooltip, works out where the engine
 //!    puts the box (the same arithmetic as the engine's own layout) and remembers the rows.
 //! 3. `screen_render_post` draws the icons over the blank lines, after the screen and its tooltips.
-use crate::{icons, runtime as aps, sprite};
+use crate::hud::sprite;
+use crate::{icons, runtime as aps};
 use mod_api::{ClientHost, DrawContext, ItemTooltipEvent, Text, TooltipElement};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
 
 /// The most icons in a row (a full bar); more show as one icon and "×N".
 const MAX_ICONS: usize = 10;
@@ -24,7 +24,7 @@ const BLANK_COLOR: u32 = u32::MAX;
 /// A line's height in a tooltip, in GUI pixels.
 const LINE: f32 = 10.0;
 /// A remembered tooltip older than this was not followed by a screen draw: it is dropped.
-const FRESH: Duration = Duration::from_millis(250);
+const FRESH_MS: u64 = 250;
 
 /// What a food shows: the hunger it restores in half icons and its saturation, each only when it
 /// is above zero.
@@ -108,9 +108,7 @@ fn is_blank(s: &str) -> bool {
 
 /// The blank lines for `rows`, wide enough for their icons.
 pub fn blank_lines(rows: &[Row], space: f32) -> Vec<Text> {
-    rows.iter()
-        .map(|r| blank(spaces_for(r.width(), space)))
-        .collect()
+    rows.iter().map(|r| blank(spaces_for(r.width(), space))).collect()
 }
 
 /// The height and top of each element, and the box's size, as the engine lays out a tooltip:
@@ -153,7 +151,8 @@ struct Pending {
     size: (f32, f32),
     /// Each row with its top from the box's top.
     rows: Vec<(Row, f32)>,
-    seen: Instant,
+    /// When it was noted, on the game's clock (`ClientHost::millis`).
+    seen: u64,
 }
 
 static PENDING: Mutex<Option<Pending>> = Mutex::new(None);
@@ -171,7 +170,7 @@ fn space_width(host: &dyn ClientHost) -> f32 {
 
 /// The plan of the stack's item, when it is food.
 fn plan_of(host: &dyn ClientHost, stack: &mod_api::ItemStack) -> Option<Plan> {
-    let (nutrition, saturation) = crate::food_of(host, stack)?;
+    let (nutrition, saturation) = crate::food::food_of(host, stack)?;
     Plan::of(nutrition, saturation)
 }
 
@@ -229,14 +228,15 @@ pub fn note(
         screen,
         size: (size[0].ceil(), size[1].ceil()),
         rows,
-        seen: Instant::now(),
+        seen: host.millis(),
     });
 }
 
 /// `screen_render_post`: draw the icons of the tooltip noted this frame. `mouse` is the cursor in
 /// GUI pixels: the engine's tooltip point is the cursor cut to whole pixels.
-pub fn draw(draw: &mut dyn DrawContext, mouse: [f32; 2]) {
-    let Some(p) = pending().take().filter(|p| p.seen.elapsed() < FRESH) else {
+pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext, mouse: [f32; 2]) {
+    let now = host.millis();
+    let Some(p) = pending().take().filter(|p| now.saturating_sub(p.seen) < FRESH_MS) else {
         return;
     };
     let at = if (mouse[0] - p.at.0).abs() < 1.0 && (mouse[1] - p.at.1).abs() < 1.0 {
@@ -348,20 +348,11 @@ mod tests {
 
     #[test]
     fn position_follows_the_engine() {
-        assert_eq!(
-            position((10.3, 20.7), (640.0, 360.0), (100.0, 20.0)),
-            (22.0, 9.0)
-        );
+        assert_eq!(position((10.3, 20.7), (640.0, 360.0), (100.0, 20.0)), (22.0, 9.0));
         // Flips to the left at the right edge.
-        assert_eq!(
-            position((600.0, 50.0), (640.0, 360.0), (100.0, 20.0)).0,
-            484.0
-        );
+        assert_eq!(position((600.0, 50.0), (640.0, 360.0), (100.0, 20.0)).0, 484.0);
         // Never under 4 pixels from the left; keeps the box above the bottom edge.
-        assert_eq!(
-            position((50.0, 50.0), (100.0, 100.0), (120.0, 20.0)),
-            (4.0, 38.0)
-        );
+        assert_eq!(position((50.0, 50.0), (100.0, 100.0), (120.0, 20.0)), (4.0, 38.0));
         assert_eq!(position((50.0, 5.0), (640.0, 360.0), (100.0, 20.0)).1, 4.0);
     }
 }

@@ -5,7 +5,8 @@ pub const NAME: &str = "AppleSkin";
 #[allow(dead_code)]
 pub const VERSION: &str = "0.1.3";
 #[allow(dead_code)]
-pub const DESCRIPTION: &str = "Saturation, exhaustion and the food in your hand, drawn over the food bar as the original AppleSkin does.";
+pub const DESCRIPTION: &str =
+    "Saturation, exhaustion and the food in your hand, drawn over the food bar as the original AppleSkin does.";
 
 pub const MAX_FOOD: i32 = 20;
 pub const MAX_HEALTH: f32 = 20.0;
@@ -170,12 +171,7 @@ pub fn regeneration_heal(duration: i32, amplifier: i32) -> f32 {
     (duration / (50 >> (amplifier & 31)).max(1)) as f32
 }
 
-pub fn estimated_heal(
-    mut food: i32,
-    mut saturation: f32,
-    mut exhaustion: f32,
-    natural: bool,
-) -> f32 {
+pub fn estimated_heal(mut food: i32, mut saturation: f32, mut exhaustion: f32, natural: bool) -> f32 {
     if !natural || !exhaustion.is_finite() || !saturation.is_finite() {
         return 0.0;
     }

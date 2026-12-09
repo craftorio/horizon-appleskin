@@ -6,3 +6,5 @@ out/
 .horizon/
 # Logs
 *.log
+mod.wasm
+Cargo.lock

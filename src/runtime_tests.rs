@@ -118,10 +118,7 @@ fn animation_cycles_and_round_trips_its_key() {
         a = Animation::for_code(a.next().code());
         seen.push(a);
     }
-    assert_eq!(
-        seen,
-        vec![Animation::Fade, Animation::Pulse, Animation::Both]
-    );
+    assert_eq!(seen, vec![Animation::Fade, Animation::Pulse, Animation::Both]);
     assert_eq!(Animation::for_code("nonsense"), Animation::Both);
     assert_eq!(Animation::Fade.next().next().next(), Animation::Fade);
 }

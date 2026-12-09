@@ -1,18 +1,12 @@
 id = "appleskin"
 name = "AppleSkin"
 version = "0.2.0"
-description = "Saturation, exhaustion and the food in your hand, drawn over the food bar as the original AppleSkin does. Based on AppleSkin by squeek502; Horizon port by soufied; rewritten on the mod API for Nightly 2026-11-22 by Zeropainter2386."
-authors = ["squeek502", "soufied", "Zeropainter2386"]
+description = "Saturation and the food in your hand, drawn over the food bar as the original AppleSkin does, and a food's values on its tooltip. Based on AppleSkin by squeek502; Horizon port by soufied; rewritten on the mod API by Zeropainter2386; a WebAssembly mod for Craftorio."
+authors = ["squeek502", "soufied", "Zeropainter2386", "Craftorio"]
 license = "MIT"
-homepage = "https://github.com/squeek502/AppleSkin"
+homepage = "https://github.com/craftorio/horizon-appleskin"
 api = "0.2"
-# Craftorio: "both", as our release tooling builds every native mod into the server and the client.
+# All the code runs on the client. Craftorio: "both", as our release tooling (craftorio-launcher's
+# horizon-release.sh) wants "both" for every WebAssembly mod the client ships, and the server loads the same file.
 side = "both"
 capabilities = ["registries"]
-
-# A native mod on the mod API alone: no [[native.mixin]] rows, so the launcher builds it without
-# the horizon-mixins tool. Pinned to craftorio/horizon 45808d0 (Craftorio).
-[native]
-game = "26.3"
-horizon = "18bf2b72bef8f0702de224a9d71c93bf6983b183"
-mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
