@@ -20,6 +20,32 @@ struct Fade {
     shown: Option<Shown>,
 }
 
+/// Whether the mount's hearts take the food row's place this frame. The game draws `minecraft:vehicle_health`
+/// only while the player rides a mount with hearts, before `minecraft:player_health` in the same frame; the
+/// hotbar comes before both. The way comes from iuaiti's AppleSkin-WASM (MIT).
+#[derive(Debug, Default)]
+pub struct Mount {
+    riding: bool,
+}
+
+impl Mount {
+    /// `gui_layer_pre` of each HUD layer.
+    pub fn layer(&mut self, layer: &str) {
+        match layer {
+            "minecraft:hotbar" => self.riding = false,
+            "minecraft:vehicle_health" => self.riding = true,
+            _ => {}
+        }
+    }
+
+    /// Read once in a frame, at `minecraft:player_health`: a frame with no mount layer reads false.
+    pub fn take(&mut self) -> bool {
+        std::mem::take(&mut self.riding)
+    }
+}
+
+pub static MOUNT: Mutex<Mount> = Mutex::new(Mount { riding: false });
+
 static FADE: Mutex<Fade> = Mutex::new(Fade {
     alpha: 0.0,
     last_ms: 0,
@@ -74,10 +100,17 @@ pub fn sprite(draw: &mut dyn DrawContext, x: f32, y: f32, grid: &[&str], half: b
     }
 }
 
-fn preview(draw: &mut dyn DrawContext, s: Shown, level: f32) {
+/// `food_row`: false while the mount's hearts take the food row's place; the hearts' preview stays.
+fn preview(draw: &mut dyn DrawContext, s: Shown, level: f32, food_row: bool) {
     let (right, left, top) = anchors(draw);
     let look = (aps::PREVIEW_DIM, level);
+    if food_row {
+        food_preview(draw, s, (right, top), look);
+    }
+    hearts_preview(draw, s, (left, top), level);
+}
 
+fn food_preview(draw: &mut dyn DrawContext, s: Shown, (right, top): (f32, f32), look: (f32, f32)) {
     let food: Vec<(usize, bool)> = aps::food_icons(s.food, s.eaten.food).collect();
     for &(i, half) in &food {
         let x = right - aps::ICON - aps::ICON_STEP * i as f32;
@@ -92,7 +125,10 @@ fn preview(draw: &mut dyn DrawContext, s: Shown, level: f32) {
         let x = right - aps::ICON - aps::ICON_STEP * i as f32;
         sprite(draw, x, top, icons::SATURATION[frame], false, look);
     }
+}
 
+fn hearts_preview(draw: &mut dyn DrawContext, s: Shown, (left, top): (f32, f32), level: f32) {
+    let look = (aps::PREVIEW_DIM, level);
     if s.health > 0.0 && s.health < aps::MAX_HEALTH {
         let faint = (aps::PREVIEW_DIM, level * aps::CEILING_ALPHA);
         for (i, half) in aps::heart_icons(s.health, aps::MAX_HEALTH) {
@@ -112,6 +148,7 @@ fn preview(draw: &mut dyn DrawContext, s: Shown, level: f32) {
 /// `gui_layer_post` of `minecraft:player_health`: the whole overlay.
 pub fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     let now = host.millis();
+    let riding = MOUNT.lock().unwrap_or_else(|e| e.into_inner()).take();
     let Some(h) = hunger(host) else {
         let _ = advance(None, now);
         return;
@@ -128,7 +165,7 @@ pub fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
         draw.fill([right - width, top, width, aps::STRIP_HEIGHT as f32], aps::STRIP_COLOR);
     }
 
-    if opts.saturation {
+    if opts.saturation && !riding {
         for (i, frame) in aps::saturation_icons(h.saturation) {
             let x = right - aps::ICON - aps::ICON_STEP * i as f32;
             sprite(draw, x, top, icons::SATURATION[frame], false, (1.0, 1.0));
@@ -161,6 +198,36 @@ pub fn bar(host: &dyn ClientHost, draw: &mut dyn DrawContext) {
     let (alpha, shown) = advance(current, now);
     let level = aps::brightness(opts.animation, current.is_some(), alpha, u128::from(now));
     if let Some(s) = shown.filter(|_| level > 0.0) {
-        preview(draw, s, level);
+        preview(draw, s, level, !riding);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Mount;
+
+    #[test]
+    fn the_vehicle_layer_marks_a_frame_on_a_mount() {
+        let mut mount = Mount::default();
+        for layer in [
+            "minecraft:hotbar",
+            "minecraft:vehicle_health",
+            "minecraft:contextual_info_bar",
+        ] {
+            mount.layer(layer);
+        }
+        assert!(mount.take());
+        // The next frame without a mount.
+        mount.layer("minecraft:hotbar");
+        assert!(!mount.take());
+    }
+
+    #[test]
+    fn a_frame_is_read_once() {
+        let mut mount = Mount::default();
+        mount.layer("minecraft:vehicle_health");
+        assert!(mount.take());
+        // No hotbar layer drew (a spectator, a hidden HUD): the flag does not stay.
+        assert!(!mount.take());
     }
 }

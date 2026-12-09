@@ -15,7 +15,7 @@ in `../horizon-work/screenshots/179-appleskin-wasm/`.
 ## 2. Features
 
 - [x] 2.1 Tooltip room from a tooltip image (design D3). Unit tests of the size.
-- [ ] 2.2 No food overlays on a mount (design D4). Unit test of the flag.
+- [x] 2.2 No food overlays on a mount (design D4). Unit test of the flag.
 - [ ] 2.3 F3 entry `appleskin:food_stats`. Unit test of the line.
 - [ ] 2.4 Rotten icons and the consume effects in the health preview (design D5). Unit tests of the effect parse
       and the rotten palette.

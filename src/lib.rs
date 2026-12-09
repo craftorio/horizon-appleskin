@@ -13,8 +13,8 @@ mod tooltip;
 mod runtime;
 
 use mod_api::{
-    ClientHost, Flow, GuiLayerPostEvent, Hooks, Registrar, RegistrationContext, RenderTooltipGatherComponentsEvent,
-    RenderTooltipPreEvent, ScreenRenderPostEvent, SettingSpec,
+    ClientHost, Flow, GuiLayerPostEvent, GuiLayerPreEvent, Hooks, Registrar, RegistrationContext,
+    RenderTooltipGatherComponentsEvent, RenderTooltipPreEvent, ScreenRenderPostEvent, SettingSpec,
 };
 use runtime as aps;
 
@@ -63,6 +63,12 @@ impl Hooks for Mod {
         for spec in specs() {
             let _ = r.register_setting(spec);
         }
+    }
+
+    /// Which HUD layers draw this frame: the mount's hearts take the food row's place.
+    fn gui_layer_pre(&self, _host: &dyn ClientHost, event: &mut GuiLayerPreEvent<'_>) -> Flow {
+        hud::MOUNT.lock().unwrap_or_else(|e| e.into_inner()).layer(event.layer);
+        Flow::Continue
     }
 
     /// After vanilla's health, armour, food and air rows: AppleSkin's overlay on them. (F1 hides
