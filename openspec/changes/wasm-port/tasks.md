@@ -9,12 +9,12 @@ in `../horizon-work/screenshots/179-appleskin-wasm/`.
 - [x] 1.1 Repository like our other wasm mods: `Makefile`, `scripts/max-lines.sh`, `.githooks`, `rustfmt.toml`,
       `AGENTS.md`, `.github/workflows/release.yml`; no `[native]` table; no `SystemTime`/`Instant` (design D2).
       Check: `make check`; the wasm build of `make horizon-mods` makes `appleskin.hmod`.
-- [ ] 1.2 horizon-server `mods.toml`: `appleskin` from `[[native]]` to `[[wasm]]`. Check:
+- [x] 1.2 horizon-server `mods.toml`: `appleskin` from `[[native]]` to `[[wasm]]`. Check:
       `horizon-mods-list.py ... wasm-client` lists it, `native-client` does not.
 
 ## 2. Features
 
-- [ ] 2.1 Tooltip room from a tooltip image (design D3). Unit tests of the size.
+- [x] 2.1 Tooltip room from a tooltip image (design D3). Unit tests of the size.
 - [ ] 2.2 No food overlays on a mount (design D4). Unit test of the flag.
 - [ ] 2.3 F3 entry `appleskin:food_stats`. Unit test of the line.
 - [ ] 2.4 Rotten icons and the consume effects in the health preview (design D5). Unit tests of the effect parse

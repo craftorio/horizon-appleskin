@@ -13,7 +13,7 @@ mod tooltip;
 mod runtime;
 
 use mod_api::{
-    ClientHost, Flow, GuiLayerPostEvent, Hooks, ItemTooltipEvent, Registrar, RegistrationContext,
+    ClientHost, Flow, GuiLayerPostEvent, Hooks, Registrar, RegistrationContext, RenderTooltipGatherComponentsEvent,
     RenderTooltipPreEvent, ScreenRenderPostEvent, SettingSpec,
 };
 use runtime as aps;
@@ -74,9 +74,14 @@ impl Hooks for Mod {
         hud::bar(host, event.draw);
     }
 
-    /// The blank lines a food's tooltip keeps for its icons (see `tooltip.rs`).
-    fn item_tooltip(&self, host: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
-        tooltip::add_lines(host, event);
+    /// The room a food's tooltip keeps for its icons (see `tooltip.rs`).
+    fn render_tooltip_gather_components(
+        &self,
+        host: &dyn ClientHost,
+        event: &mut RenderTooltipGatherComponentsEvent<'_>,
+    ) -> Flow {
+        tooltip::gather(host, event.stack, event.elements);
+        Flow::Continue
     }
 
     /// Where the food tooltip's icon rows are, once the tooltip is laid out.

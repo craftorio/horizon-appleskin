@@ -3,14 +3,17 @@
 //!
 //! The mod API has no hook that draws inside a tooltip for an item the mod does not own
 //! (`tooltip_component_draw` runs only for an item's own part). So the tooltip is made in three
-//! steps:
-//! 1. `item_tooltip` adds blank lines (spaces) as wide as the icon rows, so the box has room.
-//! 2. `render_tooltip_pre` finds those lines in the laid-out tooltip, works out where the engine
+//! steps (the way of iuaiti's AppleSkin-WASM, MIT):
+//! 1. `render_tooltip_gather_components` adds an image of a marker item with no tooltip part. It
+//!    draws nothing, but the box keeps its room.
+//! 2. `render_tooltip_pre` finds the marker in the laid-out tooltip, works out where the engine
 //!    puts the box (the same arithmetic as the engine's own layout) and remembers the rows.
-//! 3. `screen_render_post` draws the icons over the blank lines, after the screen and its tooltips.
+//! 3. `screen_render_post` draws the icons in that room, after the screen and its tooltips.
 use crate::hud::sprite;
 use crate::{icons, runtime as aps};
-use mod_api::{ClientHost, DrawContext, ItemTooltipEvent, Text, TooltipElement};
+use mod_api::{
+    ClientHost, DrawContext, Identifier, ItemKey, ItemStack, TooltipElement, TooltipImage, TooltipImageSource,
+};
 use std::sync::Mutex;
 
 /// The most icons in a row (a full bar); more show as one icon and "×N".
@@ -19,8 +22,6 @@ const MAX_ICONS: usize = 10;
 const CHAR: f32 = 6.0;
 /// The gap between the icon and the "×N" text.
 const GAP: f32 = 2.0;
-/// The colour of the blank lines (they draw nothing).
-const BLANK_COLOR: u32 = u32::MAX;
 /// A line's height in a tooltip, in GUI pixels.
 const LINE: f32 = 10.0;
 /// A remembered tooltip older than this was not followed by a screen draw: it is dropped.
@@ -90,25 +91,10 @@ impl Row {
     }
 }
 
-/// How many spaces of `space` pixels each make a blank line at least `width` wide.
-pub fn spaces_for(width: f32, space: f32) -> usize {
-    if space <= 0.0 {
-        return 0;
-    }
-    (width / space).ceil() as usize
-}
-
-fn blank(count: usize) -> Text {
-    Text::literal(" ".repeat(count))
-}
-
-fn is_blank(s: &str) -> bool {
-    !s.is_empty() && s.chars().all(|c| c == ' ')
-}
-
-/// The blank lines for `rows`, wide enough for their icons.
-pub fn blank_lines(rows: &[Row], space: f32) -> Vec<Text> {
-    rows.iter().map(|r| blank(spaces_for(r.width(), space))).collect()
+/// The size of the image that holds `rows`: as wide as the widest row, a line for each row.
+pub fn image_size(rows: &[Row]) -> [f32; 2] {
+    let width = rows.iter().map(|r| r.width()).fold(1.0_f32, f32::max);
+    [width.ceil(), LINE * rows.len() as f32]
 }
 
 /// The height and top of each element, and the box's size, as the engine lays out a tooltip:
@@ -161,37 +147,48 @@ fn pending() -> std::sync::MutexGuard<'static, Option<Pending>> {
     PENDING.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-fn space_width(host: &dyn ClientHost) -> f32 {
-    host.text_width(&Text::literal(" "))
-        .ok()
-        .filter(|w| *w > 0)
-        .map_or(4.0, |w| w as f32)
-}
-
 /// The plan of the stack's item, when it is food.
-fn plan_of(host: &dyn ClientHost, stack: &mod_api::ItemStack) -> Option<Plan> {
+fn plan_of(host: &dyn ClientHost, stack: &ItemStack) -> Option<Plan> {
     let (nutrition, saturation) = crate::food::food_of(host, stack)?;
     Plan::of(nutrition, saturation)
 }
 
-/// `item_tooltip`: the blank lines at the end of a food's tooltip.
-pub fn add_lines(host: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
+/// The item whose image only reserves the room: the structure void has no tooltip part, so its image draws nothing.
+const MARKER: &str = "minecraft:structure_void";
+
+static MARKER_KEY: Mutex<Option<ItemKey>> = Mutex::new(None);
+
+fn marker(host: &dyn ClientHost) -> Option<ItemKey> {
+    let mut key = MARKER_KEY.lock().unwrap_or_else(|e| e.into_inner());
+    if key.is_none() {
+        *key = Identifier::parse(MARKER).ok().and_then(|id| host.item_key(&id));
+    }
+    *key
+}
+
+fn is_marker(element: &TooltipElement, marker: ItemKey) -> bool {
+    matches!(element, TooltipElement::Image(TooltipImage { source: TooltipImageSource::ItemPart(stack), .. })
+        if stack.item() == marker)
+}
+
+/// `render_tooltip_gather_components`: an empty image at the end of a food's tooltip, as large as its icon rows.
+pub fn gather(host: &dyn ClientHost, stack: &ItemStack, elements: &mut Vec<TooltipElement>) {
     if !host.on(aps::ID) || !crate::options(host).tooltip {
         return;
     }
-    let Some(plan) = plan_of(host, event.stack) else {
+    let (Some(plan), Some(marker)) = (plan_of(host, stack), marker(host)) else {
         return;
     };
-    let space = space_width(host);
-    for text in blank_lines(&plan.rows(), space) {
-        event.lines.push((text, BLANK_COLOR));
-    }
+    elements.push(TooltipElement::Image(TooltipImage {
+        source: TooltipImageSource::ItemPart(ItemStack::of(marker)),
+        size: image_size(&plan.rows()),
+    }));
 }
 
-/// `render_tooltip_pre`: remember where the blank lines of a food's tooltip are.
+/// `render_tooltip_pre`: remember where the image of a food's tooltip is.
 pub fn note(
     host: &dyn ClientHost,
-    stack: Option<&mod_api::ItemStack>,
+    stack: Option<&ItemStack>,
     elements: &[TooltipElement],
     at: (f32, f32),
     screen: (f32, f32),
@@ -200,13 +197,11 @@ pub fn note(
         .filter(|_| host.on(aps::ID) && crate::options(host).tooltip)
         .and_then(|s| plan_of(host, s))
         .and_then(|plan| {
-            let first = elements.iter().position(|e| {
-                matches!(e, TooltipElement::Text(t, _)
-                    if host.text_string(t).is_ok_and(|s| is_blank(&s)))
-            })?;
-            Some((plan.rows(), first))
+            let marker = marker(host)?;
+            let index = elements.iter().position(|e| is_marker(e, marker))?;
+            Some((plan.rows(), index))
         });
-    let Some((rows, first)) = found else {
+    let Some((rows, index)) = found else {
         *pending() = None;
         return;
     };
@@ -218,10 +213,11 @@ pub fn note(
         })
         .collect();
     let (size, offsets) = layout(&sizes);
+    let top = offsets.get(index).copied().unwrap_or(0.0);
     let rows = rows
         .into_iter()
         .enumerate()
-        .filter_map(|(i, row)| Some((row, *offsets.get(first + i)?)))
+        .map(|(i, row)| (row, top + LINE * i as f32))
         .collect();
     *pending() = Some(Pending {
         at,
@@ -323,18 +319,11 @@ mod tests {
     }
 
     #[test]
-    fn blank_lines_cover_the_icons() {
-        assert_eq!(spaces_for(25.0, 4.0), 7);
-        assert_eq!(spaces_for(24.0, 4.0), 6);
-        assert_eq!(spaces_for(25.0, 0.0), 0);
-        assert_eq!(blank_lines(&[Row::Hunger(5)], 4.0).len(), 1);
-    }
-
-    #[test]
-    fn a_line_with_text_is_not_blank() {
-        assert!(is_blank("   "));
-        assert!(!is_blank(""));
-        assert!(!is_blank("  x "));
+    fn the_image_holds_every_row() {
+        assert_eq!(image_size(&[Row::Hunger(5), Row::Saturation(6.0)]), [25.0, 20.0]);
+        assert_eq!(image_size(&[Row::Saturation(0.5)]), [9.0, 10.0]);
+        // A row with a count is as wide as its icon and its text.
+        assert_eq!(image_size(&[Row::Hunger(32)]), [9.0 + 2.0 + 18.0, 10.0]);
     }
 
     #[test]
