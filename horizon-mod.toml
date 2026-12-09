@@ -1,6 +1,6 @@
 id = "appleskin"
 name = "AppleSkin"
-version = "0.2.0"
+version = "0.3.0"
 description = "Saturation and the food in your hand, drawn over the food bar as the original AppleSkin does, and a food's values on its tooltip. Based on AppleSkin by squeek502; Horizon port by soufied; rewritten on the mod API by Zeropainter2386; a WebAssembly mod for Craftorio."
 authors = ["squeek502", "soufied", "Zeropainter2386", "Craftorio"]
 license = "MIT"

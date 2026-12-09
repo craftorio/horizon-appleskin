@@ -1,5 +1,7 @@
 # AppleSkin 0.2.0: soufied's port rewritten on the 11-22 mod API
 
+These are the notes of 0.2.0, a native mod. Since 0.3.0 the mod is a WebAssembly mod (README.md, CHANGELOG.md).
+
 Original: AppleSkin by squeek502 (Unlicense). Horizon port 0.1.3: soufied
 (github.com/soufied/AppleSkin-Horizon `bb8f2f4`, MIT, marked abandoned), made for Nightly `02c8607`.
 LICENSE kept, NOTICE added.

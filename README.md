@@ -1,55 +1,73 @@
-# AppleSkin for Horizon (mod API)
+# AppleSkin for Horizon
 
-Food and saturation at a glance: saturation, exhaustion and what the food in your hand would restore,
-drawn over the food bar. A port of [AppleSkin](https://github.com/squeek502/AppleSkin) by squeek502,
-from soufied's Horizon port, rewritten on Horizon's mod API (no mixins) for **Horizon Nightly 2026-11-22** (f1bb66f, mod API 0.2).
+Food and saturation at a glance: the saturation and what the food in your hand would restore, drawn over the food
+bar, and a food's values on its tooltip. A port of [AppleSkin](https://github.com/squeek502/AppleSkin) by
+squeek502 for Horizon (Minecraft 26.3 in Rust), built on the mod API alone as a WebAssembly mod (`appleskin.hmod`).
+It is the Craftorio fork of Zeropainter2386's mod-API port of soufied's port.
 
 Unofficial: not made or supported by the original authors or the Horizon team.
 
-## Install
+![The held food preview: a golden apple's hunger, saturation and health](docs/images/hud.png)
 
-**From the launcher (recommended):** select your instance, then **Mods > Add from GitHub**, paste
-`https://github.com/Zeropainter2386/appleskin-horizon` and confirm (it isn't reviewed by the Horizon team, so
-the launcher asks you to allow native code once). Then **Mods > Build**. The launcher can update it
-from later releases.
+![A food's values on its tooltip, in a chest](docs/images/tooltip.png)
 
-Command line: `horizon-launcher mods add-github https://github.com/Zeropainter2386/appleskin-horizon --trust-native-code`
+## What it does
 
-**By hand:** download `appleskin-<version>.hmod` from [Releases](../../releases), put it in
-`%APPDATA%\horizon\horizon-native-mods\` (remove older `appleskin-*.hmod`), add the line
-`mod.appleskin:true` to `%APPDATA%\horizon\horizon-mods.txt`, then **Mods > Build**.
+- **Saturation icons**: yellow outlines over the food icons show your saturation.
+- **Held food preview**: hold a food. What it would add blinks on the food bar, and the health it would heal blinks on
+  the hearts (Fade, Pulse or both). The heal counts natural regeneration and the regeneration of the food's effects
+  (a golden apple). It hides while you have poison, wither or regeneration.
+- **Rotten food**: a food with a harmful effect (rotten flesh, a spider eye) shows green food icons.
+- **Food tooltip**: a food's tooltip shows the hunger it restores and its saturation as icons. Past a full bar it
+  shows one icon and "×N".
+- **On a mount**: the mount's hearts take the food row's place, and the food overlays are hidden.
+- **F3**: the entry `appleskin:food_stats` shows `hunger: 20, sat: 5.00`. Switch it on in the F3 options (F3+F6).
 
-If Build can't download the SDK, start the launcher with the mirror (PowerShell):
-`$env:HORIZON_SDK_BASE = "https://horizon-mirror.nikitagrimm.de"; horizon-launcher`
+![Rotten flesh in hand](docs/images/rotten.png)
 
-## What it does (Options > Mods > AppleSkin)
+## Settings (Options > Mods > AppleSkin)
 
-- **Saturation Icons**: yellow outlines over the food icons show your saturation.
-- **Held Food Preview**: hold a food: what it would add blinks on the food bar, and the health it
-  would heal blinks on the hearts (Fade, Pulse or both).
-- **Exhaustion Strip**: a thin strip over the food bar fills as you get hungry (single player).
+| Setting | Default | What it does |
+|---|---|---|
+| Saturation Icons | on | The saturation outlines over the food icons |
+| Exhaustion Strip | on | A thin strip over the food bar that fills as you get hungry (see Limits) |
+| Held Food Preview | on | The preview of the held food on the food bar and the hearts |
+| Food Tooltip | on | The hunger and saturation icons on a food's tooltip |
+| Preview Animation | Fade + Pulse | How the preview blinks: Fade, Pulse or both |
+
+The setting names are in English, Russian and Ukrainian, and in the 19 other languages of the original AppleSkin.
 
 ## Limits
 
-- On servers the exhaustion strip stays hidden: vanilla servers don't send exhaustion.
-- The heal estimate assumes natural regeneration is on and the game isn't on peaceful (a client
-  can't read those through the mod API).
+- The exhaustion strip stays hidden, and the F3 line has no exhaustion: on a server the client's exhaustion is not
+  the real value.
+- The heal estimate assumes natural regeneration is on and the game isn't on peaceful (a client can't read those
+  through the mod API).
 - A food with a changed food component (a server's custom food) shows its default values.
+
+## Install
+
+The Craftorio launcher installs it with the Horizon client. By hand: put `appleskin.hmod` into the game's
+`horizon-mods/` folder and add the line `mod.appleskin:true` to `horizon-mods.txt`. A WebAssembly mod needs no
+build step and runs on every system. The mod's code runs on the client; a server with it lets in only players with
+the same version.
 
 ## Building from source
 
-The mod is the folder [`appleskin/`](appleskin): a Horizon mod folder (`horizon-mod.toml`, `Cargo.toml`,
-`Cargo.lock`, `src/`, `assets/`). Pack it with `python tools/pack_hmod.py appleskin out/appleskin.hmod`; the
-launcher compiles it on **Mods > Build**. It uses the mod API only (no `[[native.mixin]]` rows), so no
-horizon-mixins tool is needed. [`appleskin/PORT-NOTES.md`](appleskin/PORT-NOTES.md) says what changed from the
-port it is based on.
+The mod builds against a `craftorio/horizon` checkout beside this one (`../horizon`), at the commit in
+`HORIZON_COMMIT`. `make check` runs the checks (line limit, fmt, clippy, tests). craftorio-launcher's
+`make horizon-mods` builds the WebAssembly file; a tag `v<version>` builds it on GitHub
+(`.github/workflows/release.yml`). See [AGENTS.md](AGENTS.md).
 
 ## Licence and credits
 
-MIT for this port ([LICENSE](LICENSE), [NOTICE](NOTICE)); AppleSkin itself is released under the Unlicense.
+MIT ([LICENSE](LICENSE)); AppleSkin itself is released under the Unlicense. See [NOTICE.md](NOTICE.md).
 
-- **AppleSkin** by squeek502 and contributors (Unlicense).
+- **AppleSkin** by squeek502 and contributors (Unlicense), with its translations.
 - **Horizon port 0.1.3**: soufied (github.com/soufied/AppleSkin-Horizon, MIT).
-- **Mod API rewrite**: Zeropainter2386.
+- **Mod API rewrite 0.2.0**: Zeropainter2386.
+- **AppleSkin-WASM** by Iuaititi and Jorungandr (MIT): the ways of the tooltip, the mount check, the F3 entry, the
+  rotten foods and the whole-pixel anchors.
+- **WebAssembly port 0.3.0** and the food tooltip: Craftorio.
 
 See [CHANGELOG.md](CHANGELOG.md) for the versions.

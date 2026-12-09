@@ -24,11 +24,11 @@ in `../horizon-work/screenshots/179-appleskin-wasm/`.
 
 ## 3. Checks
 
-- [ ] 3.1 `make check` passes.
-- [ ] 3.2 In game (offscreen, scratch home, the wasm mods, CUI and Jade): no "Mods are missing"; the HUD with bread
+- [x] 3.1 `make check` passes.
+- [x] 3.2 In game (offscreen, scratch home, the wasm mods, CUI and Jade): no "Mods are missing"; the HUD with bread
       and rotten flesh; the tooltip in the inventory and in a chest; riding a horse; the F3 line.
 
 ## 4. Finish
 
-- [ ] 4.1 README (features, settings, screenshots in `docs/images`), CHANGELOG, version 0.3.0.
-- [ ] 4.2 Push the branch `horizon`. No release. Stop the game and clean up.
+- [x] 4.1 README (features, settings, screenshots in `docs/images`), CHANGELOG, version 0.3.0.
+- [x] 4.2 Push the branch `horizon`. No release. Stop the game and clean up.
