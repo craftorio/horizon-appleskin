@@ -11,7 +11,8 @@ check:
 	cargo test
 
 # The WebAssembly package: OUT/appleskin.hmod, built against ../horizon (scripts/wasm-build.sh copies the mod into
-# ../horizon/target/craftorio-mods/; this checkout stays as it is). scripts/ci-sources.sh fetches ../horizon.
+# ../horizon/target/craftorio-mods/; this checkout stays as it is). scripts/ci-sources.sh fetches ../horizon
+# (upstream Horizon at HORIZON_UPSTREAM_COMMIT, as the release workflow builds it).
 wasm:
 	@test -n "$(OUT)" || { echo "usage: make wasm OUT=<folder>"; exit 2; }
 	scripts/wasm-build.sh ../horizon . $(OUT)

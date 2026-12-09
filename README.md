@@ -52,12 +52,18 @@ The Craftorio launcher installs it with the Horizon client. By hand: put `apples
 build step and runs on every system. The mod's code runs on the client; a server with it lets in only players with
 the same version.
 
+**Which Horizon.** Each GitHub release is built for one commit of upstream Horizon
+([horizon-rust/horizon](https://gitlab.com/horizon-rust/horizon), branch `main`). The release notes name the commit
+and its date: "Built for Horizon 7fc2a3d3f2b (upstream main, 2026-12-09)". A newer Horizon may refuse the file; then
+take a newer release, or build the mod yourself (below).
+
 ## Building from source
 
-The mod builds against a `craftorio/horizon` checkout beside this one (`../horizon`), at the commit in
-`HORIZON_COMMIT`. `make check` runs the checks (line limit, fmt, clippy, tests). craftorio-launcher's
-`make horizon-mods` builds the WebAssembly file; a tag `v<version>` builds it on GitHub
-(`.github/workflows/release.yml`). See [AGENTS.md](AGENTS.md).
+The mod builds against a Horizon checkout beside this one (`../horizon`). `scripts/ci-sources.sh` fetches upstream
+Horizon there at the commit in `HORIZON_UPSTREAM_COMMIT`, as the release workflow does. Then `make check` runs the
+checks (line limit, fmt, clippy, tests) and `make wasm OUT=<folder>` builds `appleskin.hmod`. A tag `v<version>`
+builds it on GitHub (`.github/workflows/release.yml`). `HORIZON_COMMIT` is Craftorio's own Horizon build, which its
+server uses. See [AGENTS.md](AGENTS.md).
 
 ## Licence and credits
 

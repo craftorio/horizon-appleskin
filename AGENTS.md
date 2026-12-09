@@ -31,9 +31,11 @@ gets the same `.hmod`. horizon-server's `mods.toml` lists the mod as `[[wasm]]`.
 A WebAssembly mod has no system clock (`SystemTime::now` and `Instant::now` panic): use `ClientHost::millis`.
 
 A release is a tag: bump `version` in `horizon-mod.toml` and `Cargo.toml`, commit, tag `v<version>` and push the
-tag. `.github/workflows/release.yml` checks the tag against the manifest, runs the checks, builds against the
-`craftorio/horizon` commit in `HORIZON_COMMIT` and puts `appleskin.hmod` on the tag's release. It reads the private
-Horizon repository with the `HORIZON_DEPLOY_KEY` secret.
+tag. `.github/workflows/release.yml` checks the tag against the manifest, runs the checks, builds against the plain
+upstream Horizon commit in `HORIZON_UPSTREAM_COMMIT` (gitlab.com/horizon-rust/horizon, fetched by
+`scripts/ci-sources.sh`) and puts `appleskin.hmod` on the tag's release. The releases are for the community, and
+upstream refuses a package that calls our fork's own functions (the owner, 2026-12-10): use no fork-only call.
+`HORIZON_COMMIT` stays the pin of our fork, for our own server's build.
 
 ## Rules
 
