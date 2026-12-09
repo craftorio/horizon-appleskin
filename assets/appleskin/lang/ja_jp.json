@@ -1,0 +1,6 @@
+{
+  "appleskin.setting.numbers": "満腹度オーバーレイを表示",
+  "appleskin.setting.bars": "疲労度のアンダーレイ表示",
+  "appleskin.setting.preview": "所持している食料の回復量を表示",
+  "appleskin.setting.tooltip": "常に食料値をツールチップに表示"
+}
