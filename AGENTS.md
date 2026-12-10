@@ -32,7 +32,7 @@ A WebAssembly mod has no system clock (`SystemTime::now` and `Instant::now` pani
 
 A release is a tag: bump `version` in `horizon-mod.toml` and `Cargo.toml`, commit, tag `v<version>` and push the
 tag. `.github/workflows/release.yml` checks the tag against the manifest, runs the checks, builds against the plain
-upstream Horizon commit in `HORIZON_UPSTREAM_COMMIT` (gitlab.com/horizon-rust/horizon, fetched by
+upstream Horizon commit in `HORIZON_UPSTREAM_COMMIT` (github.com/horizon-rust/horizon, fetched by
 `scripts/ci-sources.sh`) and puts `appleskin.hmod` on the tag's release. The releases are for the community, and
 upstream refuses a package that calls our fork's own functions (the owner, 2026-12-10): use no fork-only call.
 `HORIZON_COMMIT` stays the pin of our fork, for our own server's build. `.github/workflows/upstream-watch.yml` builds against the newest upstream main every 3 days and fails when it breaks (`scripts/ci-upstream-report.sh` writes the verdict); it never moves the pin.
