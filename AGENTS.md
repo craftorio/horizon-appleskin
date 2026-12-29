@@ -57,3 +57,8 @@ Make changes through [OpenSpec](https://github.com/Fission-AI/OpenSpec) where yo
 2026-11-27): a change of behaviour starts as an OpenSpec change in `openspec/changes/<change-id>/`; do the work by
 its tasks and tick each one; archive it when it is shipped; `openspec validate --strict` before a commit of a
 change. A small fix needs no change.
+
+## Agents
+
+`.claude/agents/` has the agents `researcher` (Sonnet), `spec-writer` and `coder` (Opus). They follow
+`../craftorio-launcher/docs/agent-rules.md`; craftorio-launcher's `scripts/agents-sync.sh` keeps them the same everywhere.
